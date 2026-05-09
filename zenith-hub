@@ -1,0 +1,575 @@
+--// ZERO HUB UI
+--// by inbrazix7
+
+--// SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+
+local LP = Players.LocalPlayer
+
+--// GUI PARENT
+local GUI_PARENT = (gethui and gethui()) or game:GetService("CoreGui")
+
+--// REMOVE OLD UI
+pcall(function()
+	if GUI_PARENT:FindFirstChild("ZeroHub") then
+		GUI_PARENT.ZeroHub:Destroy()
+	end
+
+	if GUI_PARENT:FindFirstChild("ZeroHubToggle") then
+		GUI_PARENT.ZeroHubToggle:Destroy()
+	end
+end)
+
+--// REMOVE OLD DRAWING
+pcall(function()
+	if getgenv().ZeroHubFOV then
+		getgenv().ZeroHubFOV:Remove()
+		getgenv().ZeroHubFOV = nil
+	end
+end)
+
+--// STATES
+local Aimbot = false
+local ESP = false
+
+local AIM_PART = "Head"
+local FOV = 120
+local SMOOTH = 0.2
+
+--// STORAGE
+local ESPObjects = {}
+
+--// TOGGLE GUI
+local toggleGui = Instance.new("ScreenGui")
+toggleGui.Name = "ZeroHubToggle"
+toggleGui.ResetOnSpawn = false
+toggleGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+toggleGui.Parent = GUI_PARENT
+
+local openBtn = Instance.new("TextButton")
+openBtn.Parent = toggleGui
+openBtn.Size = UDim2.new(0,120,0,38)
+openBtn.Position = UDim2.new(0,18,0.5,-19)
+openBtn.BackgroundColor3 = Color3.fromRGB(10,10,10)
+openBtn.BackgroundTransparency = 0.08
+openBtn.Text = "Zero Hub"
+openBtn.TextColor3 = Color3.fromRGB(0,170,255)
+openBtn.Font = Enum.Font.GothamBold
+openBtn.TextSize = 14
+openBtn.BorderSizePixel = 0
+openBtn.AutoButtonColor = false
+
+local openCorner = Instance.new("UICorner")
+openCorner.CornerRadius = UDim.new(0,10)
+openCorner.Parent = openBtn
+
+local openStroke = Instance.new("UIStroke")
+openStroke.Parent = openBtn
+openStroke.Color = Color3.fromRGB(0,170,255)
+openStroke.Transparency = 0.35
+openStroke.Thickness = 1
+
+--// MAIN GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "ZeroHub"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = GUI_PARENT
+
+local main = Instance.new("Frame")
+main.Parent = gui
+main.Size = UDim2.new(0,540,0,360)
+main.Position = UDim2.new(0.5,-270,0.5,-180)
+main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+main.BackgroundTransparency = 0.05
+main.BorderSizePixel = 0
+main.Active = true
+main.Visible = false
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0,14)
+mainCorner.Parent = main
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Parent = main
+mainStroke.Color = Color3.fromRGB(0,170,255)
+mainStroke.Transparency = 0.45
+mainStroke.Thickness = 1
+
+--// DRAG SYSTEM
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+main.InputBegan:Connect(function(input)
+
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+
+		input.Changed:Connect(function()
+
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+main.InputChanged:Connect(function(input)
+
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+
+	if dragging and input == dragInput then
+
+		local delta = input.Position - dragStart
+
+		main.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+--// TOPBAR
+local top = Instance.new("Frame")
+top.Parent = main
+top.Size = UDim2.new(1,0,0,46)
+top.BackgroundColor3 = Color3.fromRGB(10,10,10)
+top.BorderSizePixel = 0
+
+local title = Instance.new("TextLabel")
+title.Parent = top
+title.BackgroundTransparency = 1
+title.Position = UDim2.new(0,16,0,0)
+title.Size = UDim2.new(1,-16,1,0)
+title.Text = "ZERO HUB"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextColor3 = Color3.fromRGB(0,170,255)
+
+--// SIDEBAR
+local side = Instance.new("Frame")
+side.Parent = main
+side.Position = UDim2.new(0,0,0,46)
+side.Size = UDim2.new(0,150,1,-46)
+side.BackgroundColor3 = Color3.fromRGB(11,11,11)
+side.BorderSizePixel = 0
+
+--// PAGES
+local pages = Instance.new("Frame")
+pages.Parent = main
+pages.Position = UDim2.new(0,150,0,46)
+pages.Size = UDim2.new(1,-150,1,-46)
+pages.BackgroundTransparency = 1
+
+local function newPage()
+
+	local page = Instance.new("Frame")
+	page.Parent = pages
+	page.Size = UDim2.new(1,0,1,0)
+	page.Visible = false
+	page.BackgroundTransparency = 1
+
+	local layout = Instance.new("UIListLayout")
+	layout.Parent = page
+	layout.Padding = UDim.new(0,12)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local padding = Instance.new("UIPadding")
+	padding.Parent = page
+	padding.Top = UDim.new(0,14)
+
+	return page
+end
+
+local farmPage = newPage()
+local visualPage = newPage()
+
+farmPage.Visible = true
+
+--// TAB SYSTEM
+local function tab(text, y, page)
+
+	local button = Instance.new("TextButton")
+	button.Parent = side
+	button.Size = UDim2.new(1,-16,0,38)
+	button.Position = UDim2.new(0,8,0,y)
+	button.BackgroundColor3 = Color3.fromRGB(20,20,20)
+	button.TextColor3 = Color3.new(1,1,1)
+	button.Text = text
+	button.Font = Enum.Font.GothamMedium
+	button.TextSize = 14
+	button.BorderSizePixel = 0
+	button.AutoButtonColor = false
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0,8)
+	corner.Parent = button
+
+	button.MouseEnter:Connect(function()
+
+		TweenService:Create(
+			button,
+			TweenInfo.new(0.15),
+			{BackgroundColor3 = Color3.fromRGB(35,35,35)}
+		):Play()
+	end)
+
+	button.MouseLeave:Connect(function()
+
+		TweenService:Create(
+			button,
+			TweenInfo.new(0.15),
+			{BackgroundColor3 = Color3.fromRGB(20,20,20)}
+		):Play()
+	end)
+
+	button.MouseButton1Click:Connect(function()
+
+		for _,v in ipairs(pages:GetChildren()) do
+
+			if v:IsA("Frame") then
+				v.Visible = false
+			end
+		end
+
+		page.Visible = true
+	end)
+end
+
+tab("Farm",14,farmPage)
+tab("Visual",60,visualPage)
+
+--// TOGGLE
+local function toggle(parent, text, callback)
+
+	local box = Instance.new("Frame")
+	box.Parent = parent
+	box.Size = UDim2.new(1,-24,0,48)
+	box.BackgroundColor3 = Color3.fromRGB(20,20,20)
+	box.BorderSizePixel = 0
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0,10)
+	corner.Parent = box
+
+	local label = Instance.new("TextLabel")
+	label.Parent = box
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.new(0,14,0,0)
+	label.Size = UDim2.new(0.5,0,1,0)
+	label.Text = text
+	label.Font = Enum.Font.GothamMedium
+	label.TextSize = 14
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextColor3 = Color3.new(1,1,1)
+
+	local toggleBtn = Instance.new("Frame")
+	toggleBtn.Parent = box
+	toggleBtn.Size = UDim2.new(0,46,0,22)
+	toggleBtn.Position = UDim2.new(1,-60,0.5,-11)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	toggleBtn.BorderSizePixel = 0
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(1,0)
+	toggleCorner.Parent = toggleBtn
+
+	local circle = Instance.new("Frame")
+	circle.Parent = toggleBtn
+	circle.Size = UDim2.new(0,18,0,18)
+	circle.Position = UDim2.new(0,2,0.5,-9)
+	circle.BackgroundColor3 = Color3.new(1,1,1)
+	circle.BorderSizePixel = 0
+
+	local circleCorner = Instance.new("UICorner")
+	circleCorner.CornerRadius = UDim.new(1,0)
+	circleCorner.Parent = circle
+
+	local click = Instance.new("TextButton")
+	click.Parent = box
+	click.BackgroundTransparency = 1
+	click.Size = UDim2.new(1,0,1,0)
+	click.Text = ""
+
+	local enabled = false
+
+	click.MouseButton1Click:Connect(function()
+
+		enabled = not enabled
+
+		TweenService:Create(
+			toggleBtn,
+			TweenInfo.new(0.15),
+			{
+				BackgroundColor3 = enabled
+				and Color3.fromRGB(0,170,255)
+				or Color3.fromRGB(60,60,60)
+			}
+		):Play()
+
+		TweenService:Create(
+			circle,
+			TweenInfo.new(0.15),
+			{
+				Position = enabled
+				and UDim2.new(1,-20,0.5,-9)
+				or UDim2.new(0,2,0.5,-9)
+			}
+		):Play()
+
+		callback(enabled)
+	end)
+end
+
+--// TOGGLES
+toggle(farmPage,"Aimbot",function(v)
+	Aimbot = v
+end)
+
+toggle(visualPage,"ESP",function(v)
+	ESP = v
+end)
+
+--// FOV
+local FOVCircle
+
+pcall(function()
+
+	if Drawing and Drawing.new then
+
+		FOVCircle = Drawing.new("Circle")
+
+		FOVCircle.Visible = false
+		FOVCircle.Color = Color3.fromRGB(0,170,255)
+		FOVCircle.Thickness = 1
+		FOVCircle.NumSides = 100
+		FOVCircle.Radius = FOV
+		FOVCircle.Filled = false
+
+		getgenv().ZeroHubFOV = FOVCircle
+	end
+end)
+
+--// TARGET
+local function getTarget()
+
+	local closest = nil
+	local shortest = FOV
+
+	local center = Vector2.new(
+		Camera.ViewportSize.X / 2,
+		Camera.ViewportSize.Y / 2
+	)
+
+	for _,player in ipairs(Players:GetPlayers()) do
+
+		if player ~= LP
+		and player.Character
+		and player.Character:FindFirstChild(AIM_PART)
+		and player.Character:FindFirstChild("Humanoid")
+		and player.Character.Humanoid.Health > 0 then
+
+			local aimPart = player.Character[AIM_PART]
+
+			local pos, visible = Camera:WorldToViewportPoint(
+				aimPart.Position
+			)
+
+			if visible then
+
+				local distance = (
+					Vector2.new(pos.X,pos.Y) - center
+				).Magnitude
+
+				if distance < shortest then
+					shortest = distance
+					closest = player
+				end
+			end
+		end
+	end
+
+	return closest
+end
+
+--// ESP
+local function createESP(player)
+
+	if player == LP then
+		return
+	end
+
+	local function setup(character)
+
+		local hrp = character:WaitForChild("HumanoidRootPart",5)
+
+		if not hrp then
+			return
+		end
+
+		if ESPObjects[player] then
+			ESPObjects[player].Billboard:Destroy()
+		end
+
+		local bill = Instance.new("BillboardGui")
+		bill.Name = "ZeroESP"
+		bill.Parent = hrp
+		bill.Size = UDim2.new(0,100,0,30)
+		bill.AlwaysOnTop = true
+		bill.StudsOffset = Vector3.new(0,3,0)
+		bill.Enabled = false
+
+		local txt = Instance.new("TextLabel")
+		txt.Parent = bill
+		txt.Size = UDim2.new(1,0,1,0)
+		txt.BackgroundTransparency = 1
+		txt.TextScaled = false
+		txt.TextSize = 14
+		txt.Font = Enum.Font.GothamBold
+		txt.TextColor3 = Color3.fromRGB(0,170,255)
+
+		ESPObjects[player] = {
+			Billboard = bill,
+			Text = txt
+		}
+	end
+
+	player.CharacterAdded:Connect(setup)
+
+	if player.Character then
+		setup(player.Character)
+	end
+end
+
+for _,p in ipairs(Players:GetPlayers()) do
+	createESP(p)
+end
+
+Players.PlayerAdded:Connect(createESP)
+
+Players.PlayerRemoving:Connect(function(player)
+
+	if ESPObjects[player] then
+
+		if ESPObjects[player].Billboard then
+			ESPObjects[player].Billboard:Destroy()
+		end
+
+		ESPObjects[player] = nil
+	end
+end)
+
+--// MAIN LOOP
+RunService.RenderStepped:Connect(function()
+
+	--// FOV
+	if FOVCircle then
+
+		FOVCircle.Visible = Aimbot
+		FOVCircle.Radius = FOV
+
+		FOVCircle.Position = Vector2.new(
+			Camera.ViewportSize.X / 2,
+			Camera.ViewportSize.Y / 2
+		)
+	end
+
+	--// AIMBOT
+	if Aimbot then
+
+		local target = getTarget()
+
+		if target and target.Character then
+
+			local aimPart = target.Character:FindFirstChild(AIM_PART)
+
+			if aimPart then
+
+				local newCF = CFrame.new(
+					Camera.CFrame.Position,
+					aimPart.Position
+				)
+
+				Camera.CFrame = Camera.CFrame:Lerp(
+					newCF,
+					SMOOTH
+				)
+			end
+		end
+	end
+
+	--// ESP UPDATE
+	for player,data in pairs(ESPObjects) do
+
+		if not player.Parent then
+
+			if data.Billboard then
+				data.Billboard:Destroy()
+			end
+
+			ESPObjects[player] = nil
+			continue
+		end
+
+		local character = player.Character
+
+		if not character then
+			data.Billboard.Enabled = false
+			continue
+		end
+
+		local hum = character:FindFirstChild("Humanoid")
+		local hrp = character:FindFirstChild("HumanoidRootPart")
+
+		if not hum or not hrp then
+			data.Billboard.Enabled = false
+			continue
+		end
+
+		if hum.Health <= 0 then
+			data.Billboard.Enabled = false
+			continue
+		end
+
+		local bill = data.Billboard
+		local txt = data.Text
+
+		if bill.Parent ~= hrp then
+			bill.Parent = hrp
+		end
+
+		txt.Text = player.Name
+
+		bill.Enabled = ESP
+	end
+end)
+
+--// OPEN / CLOSE
+local opened = false
+
+openBtn.MouseButton1Click:Connect(function()
+
+	opened = not opened
+
+	main.Visible = opened
+end)
