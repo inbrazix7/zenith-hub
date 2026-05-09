@@ -1,265 +1,32 @@
--- ZENITH HUB
--- by inbrazix7
-
+-- ZENITH HUB - VERSÃO TESTE
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local Camera = workspace.CurrentCamera
-
-local LP = Players.LocalPlayer
 local GUI_PARENT = gethui and gethui() or game.CoreGui
 
--- REMOVE DUPLICATES
 if GUI_PARENT:FindFirstChild("ZenithHub") then GUI_PARENT.ZenithHub:Destroy() end
 if GUI_PARENT:FindFirstChild("ZenithHubToggle") then GUI_PARENT.ZenithHubToggle:Destroy() end
 
-local Aimbot = false
-local ESP = false
-local AIM_PART = "Head"
-local FOV = 120
-local SMOOTH = 0.2
-local ESPObjects = {}
-
--- TOGGLE BUTTON
-local toggleGui = Instance.new("ScreenGui")
-toggleGui.Name = "ZenithHubToggle"
-toggleGui.ResetOnSpawn = false
-toggleGui.Parent = GUI_PARENT
-
-local openBtn = Instance.new("TextButton")
-openBtn.Parent = toggleGui
-openBtn.Size = UDim2.new(0,110,0,36)
-openBtn.Position = UDim2.new(0,15,0.5,-18)
-openBtn.BackgroundColor3 = Color3.fromRGB(15,15,15)
-openBtn.TextColor3 = Color3.fromRGB(0,170,255)
-openBtn.Text = "Zenith Hub"
-openBtn.Font = Enum.Font.GothamBold
-openBtn.TextScaled = true
-openBtn.BorderSizePixel = 0
-
--- MAIN GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "ZenithHub"
 gui.ResetOnSpawn = false
 gui.Parent = GUI_PARENT
-gui.Enabled = false
 
 local main = Instance.new("Frame")
 main.Parent = gui
-main.Size = UDim2.new(0,520,0,340)
-main.Position = UDim2.new(0.5,-260,0.5,-170)
-main.BackgroundColor3 = Color3.fromRGB(18,18,18)
+main.Size = UDim2.new(0,400,0,300)
+main.Position = UDim2.new(0.5,-200,0.5,-150)
+main.BackgroundColor3 = Color3.fromRGB(20,20,20)
 main.BorderSizePixel = 0
-main.Active = true
-
--- DRAG
-local dragging, dragInput, dragStart, startPos
-main.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = true
-		dragStart = input.Position
-		startPos = main.Position
-		input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
-	end
-end)
-
-main.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-	if input == dragInput and dragging then
-		local delta = input.Position - dragStart
-		main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-	end
-end)
-
--- TOP BAR
-local top = Instance.new("Frame")
-top.Parent = main
-top.Size = UDim2.new(1,0,0,42)
-top.BackgroundColor3 = Color3.fromRGB(14,14,14)
-top.BorderSizePixel = 0
 
 local title = Instance.new("TextLabel")
-title.Parent = top
-title.Size = UDim2.new(1,0,1,0)
-title.BackgroundTransparency = 1
-title.Text = "Zenith Hub  |  by inbrazix7"
-title.Font = Enum.Font.GothamBold
+title.Parent = main
+title.Size = UDim2.new(1,0,0,50)
+title.BackgroundColor3 = Color3.fromRGB(0,100,200)
+title.Text = "Zenith Hub - Teste"
+title.TextColor3 = Color3.new(1,1,1)
 title.TextScaled = true
-title.TextColor3 = Color3.fromRGB(0,170,255)
+title.Font = Enum.Font.GothamBold
 
-openBtn.MouseButton1Click:Connect(function()
-	gui.Enabled = not gui.Enabled
-end)
+print("Zenith Hub carregado!")
 
--- SIDEBAR
-local side = Instance.new("Frame")
-side.Parent = main
-side.Position = UDim2.new(0,0,0,42)
-side.Size = UDim2.new(0,140,1,-42)
-side.BackgroundColor3 = Color3.fromRGB(16,16,16)
-side.BorderSizePixel = 0
-
-local pages = Instance.new("Frame")
-pages.Parent = main
-pages.Position = UDim2.new(0,140,0,42)
-pages.Size = UDim2.new(1,-140,1,-42)
-pages.BackgroundTransparency = 1
-
-local function newPage()
-	local f = Instance.new("Frame")
-	f.Parent = pages
-	f.Size = UDim2.new(1,0,1,0)
-	f.Visible = false
-	f.BackgroundTransparency = 1
-	Instance.new("UIListLayout", f).Padding = UDim.new(0,8)
-	return f
-end
-
-local farmPage = newPage()
-local visualPage = newPage()
-farmPage.Visible = true
-
-local function tab(txt, y, page)
-	local b = Instance.new("TextButton")
-	b.Parent = side
-	b.Size = UDim2.new(1,-10,0,34)
-	b.Position = UDim2.new(0,5,0,y)
-	b.Text = txt
-	b.Font = Enum.Font.Gotham
-	b.TextScaled = true
-	b.TextColor3 = Color3.new(1,1,1)
-	b.BackgroundColor3 = Color3.fromRGB(30,30,30)
-	b.BorderSizePixel = 0
-
-	b.MouseButton1Click:Connect(function()
-		for _,p in pairs(pages:GetChildren()) do p.Visible = false end
-		page.Visible = true
-	end)
-end
-
-tab("Farm", 10, farmPage)
-tab("Visual", 55, visualPage)
-
--- TOGGLE FUNCTION
-local function toggle(parent, text, callback)
-	local box = Instance.new("Frame")
-	box.Parent = parent
-	box.Size = UDim2.new(1,-20,0,40)
-	box.BackgroundColor3 = Color3.fromRGB(28,28,28)
-	box.BorderSizePixel = 0
-
-	local lbl = Instance.new("TextLabel")
-	lbl.Parent = box
-	lbl.Size = UDim2.new(0.6,0,1,0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = text
-	lbl.Font = Enum.Font.Gotham
-	lbl.TextScaled = true
-	lbl.TextColor3 = Color3.new(1,1,1)
-
-	local btn = Instance.new("TextButton")
-	btn.Parent = box
-	btn.Size = UDim2.new(0.3,0,0.7,0)
-	btn.Position = UDim2.new(0.65,0,0.15,0)
-	btn.Text = "OFF"
-	btn.Font = Enum.Font.GothamBold
-	btn.TextScaled = true
-	btn.BackgroundColor3 = Color3.fromRGB(90,30,30)
-	btn.TextColor3 = Color3.new(1,1,1)
-	btn.BorderSizePixel = 0
-
-	local on = false
-	btn.MouseButton1Click:Connect(function()
-		on = not on
-		btn.Text = on and "ON" or "OFF"
-		btn.BackgroundColor3 = on and Color3.fromRGB(30,120,30) or Color3.fromRGB(90,30,30)
-		callback(on)
-	end)
-end
-
-toggle(farmPage, "Aimbot", function(v) Aimbot = v end)
-toggle(visualPage, "ESP", function(v) ESP = v end)
-
--- AIMBOT
-local function getTarget()
-	local closest, dist = nil, FOV
-	local center = Camera.ViewportSize / 2
-
-	for _, p in pairs(Players:GetPlayers()) do
-		if p \~= LP and p.Character and p.Character:FindFirstChild(AIM_PART) and p.Character:FindFirstChild("Humanoid") and p.Character.Humanoid.Health > 0 then
-			local pos, onScreen = Camera:WorldToViewportPoint(p.Character[AIM_PART].Position)
-			if onScreen then
-				local d = (Vector2.new(pos.X, pos.Y) - center).Magnitude
-				if d < dist then
-					dist = d
-					closest = p
-				end
-			end
-		end
-	end
-	return closest
-end
-
-RunService.RenderStepped:Connect(function()
-	if Aimbot then
-		local t = getTarget()
-		if t and t.Character and t.Character:FindFirstChild(AIM_PART) then
-			Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, t.Character[AIM_PART].Position), SMOOTH)
-		end
-	end
-end)
-
--- ESP
-local function removeESP(player)
-	if ESPObjects[player] then
-		ESPObjects[player]:Destroy()
-		ESPObjects[player] = nil
-	end
-end
-
-local function setupESP(player, char)
-	removeESP(player)
-	local hrp = char:WaitForChild("HumanoidRootPart")
-	local hum = char:WaitForChild("Humanoid")
-
-	local bill = Instance.new("BillboardGui")
-	bill.Parent = hrp
-	bill.Size = UDim2.new(0,120,0,40)
-	bill.AlwaysOnTop = true
-
-	local txt = Instance.new("TextLabel")
-	txt.Parent = bill
-	txt.Size = UDim2.new(1,0,1,0)
-	txt.BackgroundTransparency = 1
-	txt.TextScaled = true
-	txt.Font = Enum.Font.GothamBold
-	txt.TextColor3 = Color3.new(1,0,0)
-
-	ESPObjects[player] = bill
-
-	RunService.RenderStepped:Connect(function()
-		if not player.Parent then removeESP(player) return end
-		if hum.Health <= 0 then bill.Enabled = false return end
-
-		if LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
-			local dist = math.floor((LP.Character.HumanoidRootPart.Position - hrp.Position).Magnitude)
-			txt.Text = player.Name .. "\nHP: " .. math.floor(hum.Health) .. "\nDist: " .. dist
-		end
-		bill.Enabled = ESP
-	end)
-end
-
-local function createESP(player)
-	if player == LP then return end
-	player.CharacterAdded:Connect(function(char) setupESP(player, char) end)
-	if player.Character then setupESP(player, player.Character) end
-end
-
-for _, p in pairs(Players:GetPlayers()) do createESP(p) end
-Players.PlayerAdded:Connect(createESP)
-Players.PlayerRemoving:Connect(removeESP)
-
-print("Zenith Hub carregado com sucesso!")
+gui.Enabled = true
