@@ -170,7 +170,7 @@ local closest, dist = nil, FOV
 local center = Camera.ViewportSize / 2
 
 for _,p in pairs(Players:GetPlayers()) do
- if p ~= LP and p.Character and p.Character:FindFirstChild(AIM_PART) then
+ if p ~= LP and p.Team ~= LP.Team and p.Character and p.Character:FindFirstChild(AIM_PART) then
  local pos, vis = Camera:WorldToViewportPoint(p.Character[AIM_PART].Position)
  if vis then
  local d = (Vector2.new(pos.X,pos.Y) - center).Magnitude
