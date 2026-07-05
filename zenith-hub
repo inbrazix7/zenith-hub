@@ -201,7 +201,7 @@ end)
 -- ESP SIMPLES
 -- =========================
 local function createESP(player)
-if player == LP then return end
+if player == LP or player.Team == LP.Team then return end
 player.CharacterAdded:Connect(function(char)
 local hrp = char:WaitForChild("HumanoidRootPart")
 local bill = Instance.new("BillboardGui", hrp)
